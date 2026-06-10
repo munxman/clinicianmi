@@ -22,6 +22,63 @@ work in the same session. This runs entirely on your Claude subscription.
 **2. The web app (this folder):** a nicer five-pane interface that runs on
 your own computer. Setup below.
 
+## Hosting on a Mac that's always on (recommended for the full experience)
+
+A Mac Studio that runs 24/7 can serve the Council to all your devices. The
+whole setup is one pasted command; the only prerequisites are Node.js and the
+Claude app being installed on that Mac (the script checks and tells you
+exactly what to do if either is missing).
+
+Open **Terminal** on the Mac (press Cmd+Space, type "Terminal", press Enter)
+and paste this single line, then press Enter:
+
+```bash
+git clone https://github.com/munxman/clinicianmi.git ~/council-app && cd ~/council-app && git checkout claude/advisory-council-system-q2S4t && bash council/setup-mac.sh
+```
+
+If the app is already cloned and you just want updates:
+
+```bash
+cd ~/council-app && git pull && bash council/setup-mac.sh
+```
+
+The script:
+- checks Node.js and the Claude sign-in (with friendly instructions if missing),
+- installs and builds the app,
+- registers it as a **background service that starts automatically on every
+  reboot** and restarts itself if it crashes,
+- prints the links when done.
+
+After it finishes:
+- On the Mac itself: **http://localhost:3000**
+- On your phone/iPad at home (same Wi-Fi): **http://YOUR-MAC-NAME.local:3000**
+
+### Reaching it from anywhere (clinic, travel)
+
+Install **Tailscale** (free for personal use, no configuration):
+
+1. On the Mac: download from <https://tailscale.com/download>, open it, sign
+   in with your Google or Apple account.
+2. On your phone: install the Tailscale app from the App Store, sign in with
+   the **same** account.
+3. In the Tailscale app you'll see your Mac listed with a name. The Council is
+   then at `http://that-name:3000` from anywhere in the world.
+
+Tailscale creates a private tunnel between your own devices only — nothing is
+exposed to the public internet, no passwords to manage, and your Claude
+subscription stays on the Mac where it's signed in.
+
+### Managing the service
+
+```bash
+# stop it
+launchctl unload ~/Library/LaunchAgents/com.munxman.council.plist
+# start it again
+launchctl load ~/Library/LaunchAgents/com.munxman.council.plist
+# watch what it's doing
+tail -f ~/council-app/council/council.log
+```
+
 ## What's in this Phase
 
 - Five distinct persona prompts + a moderator prompt (`prompts/`).
