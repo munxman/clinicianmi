@@ -2,9 +2,25 @@
 
 A personal advisory council of five distinct perspectives — Challenger, Ally, Stranger, Strategist, Realist — plus a moderator who synthesizes the disagreement and recommends a next step.
 
-Uses your **existing Claude Code subscription** via the `claude -p` headless CLI. No API key, no extra billing.
+Uses your **existing Claude Code subscription** via the `claude -p` headless CLI. No API key, no extra billing. (If `ANTHROPIC_API_KEY` is set in the environment, the app uses the API instead — a dormant fallback, off by default.)
 
 > Personal thinking-tool for an MD. Not patient-facing. Not medical advice.
+
+## Two ways to use the council
+
+**1. No-install way (works today, including on your phone):** open
+[claude.ai/code](https://claude.ai/code), start a session on this repository
+(branch `claude/advisory-council-system-q2S4t`), and type:
+
+```
+/council Should I hire a second nurse for the clinic?
+```
+
+Claude plays all five members in parallel and then the moderator. Follow-ups
+work in the same session. This runs entirely on your Claude subscription.
+
+**2. The web app (this folder):** a nicer five-pane interface that runs on
+your own computer. Setup below.
 
 ## What's in this Phase
 
@@ -54,6 +70,10 @@ Each council question runs 6 `claude -p` calls (5 members + moderator). Latency 
 **Saved history.** Conversations live in `localStorage` under `council:conversations:v1`. Sidebar lists them, newest first. Export/import isn't built — back up via your browser's localStorage if you care about durability.
 
 **Personal profile.** Optional. Stored under `council:profile:v1`. Four members get it; the Stranger never does. Fields: values, goals, constraints, currently-on-mind. Edit via the "Profile" button in the sidebar.
+
+**Stop button.** Appears while the council is deliberating; cancels all in-flight calls.
+
+**Export / import backup.** Sidebar footer. Downloads all threads as a JSON file; import merges threads from a backup (skips duplicates). Use this before switching browsers — localStorage doesn't sync.
 
 ## Phase 1 calibration: do the voices feel distinct?
 

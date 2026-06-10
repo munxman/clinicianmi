@@ -209,6 +209,27 @@ export function CouncilView() {
     [activeConv, activeId, profile, pending, pendingFailed],
   );
 
+  const handleStop = () => {
+    if (abortRef.current) abortRef.current.abort();
+    setPending((p) => {
+      if (!p) return null;
+      const members = { ...p.members };
+      for (const id of MEMBER_ORDER) {
+        if (members[id].status === "pending") {
+          members[id] = { status: "error", content: "", error: "Stopped." };
+        }
+      }
+      return {
+        ...p,
+        members,
+        moderator:
+          p.moderator.status === "complete"
+            ? p.moderator
+            : { status: "error", content: "", error: "Stopped." },
+      };
+    });
+  };
+
   const handleNew = () => {
     if (abortRef.current) abortRef.current.abort();
     setActiveId(null);
@@ -238,6 +259,22 @@ export function CouncilView() {
     saveProfile(p);
   };
 
+  const handleImport = (imported: Conversation[]) => {
+    setConversations((cs) => {
+      const existing = new Set(cs.map((c) => c.id));
+      const merged = [...cs];
+      let added = 0;
+      for (const c of imported) {
+        if (c && typeof c.id === "string" && !existing.has(c.id)) {
+          merged.push(c);
+          added++;
+        }
+      }
+      alert(`Imported ${added} thread${added === 1 ? "" : "s"}.`);
+      return merged;
+    });
+  };
+
   const turnsToShow: TurnCardData[] = useMemo(() => {
     const out: TurnCardData[] = [];
     if (activeConv) {
@@ -256,6 +293,7 @@ export function CouncilView() {
         onNew={handleNew}
         onDelete={handleDelete}
         onOpenProfile={() => setShowProfile(true)}
+        onImport={handleImport}
       />
       <main className="flex flex-1 flex-col overflow-hidden">
         <div ref={scrollRef} className="flex-1 overflow-y-auto">
@@ -293,6 +331,7 @@ export function CouncilView() {
           <div className="mx-auto max-w-4xl">
             <QuestionInput
               onSubmit={handleSubmit}
+              onStop={handleStop}
               disabled={!!pending && !pendingFailed}
               placeholder={
                 activeConv && activeConv.turns.length > 0

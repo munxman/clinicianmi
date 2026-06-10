@@ -9,6 +9,7 @@ type Props = {
   onNew: () => void;
   onDelete: (id: string) => void;
   onOpenProfile: () => void;
+  onImport: (conversations: Conversation[]) => void;
 };
 
 export function ConversationSidebar({
@@ -18,7 +19,34 @@ export function ConversationSidebar({
   onNew,
   onDelete,
   onOpenProfile,
+  onImport,
 }: Props) {
+  const handleExport = () => {
+    const blob = new Blob([JSON.stringify(conversations, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `council-threads-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!Array.isArray(parsed)) throw new Error("not an array");
+        onImport(parsed as Conversation[]);
+      } catch {
+        alert("That file doesn't look like a Council backup.");
+      }
+    };
+    reader.readAsText(file);
+  };
+
   return (
     <aside className="flex h-full w-72 shrink-0 flex-col border-r border-slate-200 bg-white">
       <div className="border-b border-slate-200 px-4 py-3">
@@ -87,8 +115,31 @@ export function ConversationSidebar({
             })}
         </ul>
       </nav>
-      <footer className="border-t border-slate-200 px-4 py-2 text-xs text-slate-500">
-        Personal thinking-tool. Not patient care.
+      <footer className="border-t border-slate-200 px-4 py-2">
+        <div className="mb-1 flex gap-3 text-xs">
+          <button
+            onClick={handleExport}
+            className="text-slate-500 underline hover:text-slate-700"
+          >
+            Export backup
+          </button>
+          <label className="cursor-pointer text-slate-500 underline hover:text-slate-700">
+            Import backup
+            <input
+              type="file"
+              accept="application/json"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleImportFile(f);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+        <p className="text-xs text-slate-500">
+          Personal thinking-tool. Not patient care.
+        </p>
       </footer>
     </aside>
   );

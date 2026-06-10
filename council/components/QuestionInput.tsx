@@ -4,11 +4,12 @@ import { useState } from "react";
 
 type Props = {
   onSubmit: (question: string) => void;
+  onStop?: () => void;
   disabled: boolean;
   placeholder?: string;
 };
 
-export function QuestionInput({ onSubmit, disabled, placeholder }: Props) {
+export function QuestionInput({ onSubmit, onStop, disabled, placeholder }: Props) {
   const [value, setValue] = useState("");
 
   const submit = () => {
@@ -42,7 +43,16 @@ export function QuestionInput({ onSubmit, disabled, placeholder }: Props) {
           }
         }}
       />
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        {disabled && onStop && (
+          <button
+            type="button"
+            onClick={onStop}
+            className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 shadow-sm hover:bg-red-50"
+          >
+            Stop
+          </button>
+        )}
         <button
           type="submit"
           disabled={disabled || !value.trim()}

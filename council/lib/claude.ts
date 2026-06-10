@@ -3,11 +3,47 @@ import { spawn } from "node:child_process";
 const MODEL = process.env.COUNCIL_MODEL ?? "claude-sonnet-4-6";
 const CLAUDE_BIN = process.env.CLAUDE_BIN ?? "claude";
 const TIMEOUT_MS = Number(process.env.COUNCIL_TIMEOUT_MS ?? 120_000);
+const API_KEY = process.env.ANTHROPIC_API_KEY;
+
+// Dormant fallback: only used if ANTHROPIC_API_KEY is set. Default path is
+// the claude CLI on the user's subscription.
+async function runViaApi(
+  fullPrompt: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    signal,
+    headers: {
+      "x-api-key": API_KEY!,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 1024,
+      messages: [{ role: "user", content: fullPrompt }],
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`Anthropic API ${res.status}: ${text.slice(0, 300)}`);
+  }
+  const data = (await res.json()) as {
+    content: { type: string; text?: string }[];
+  };
+  return data.content
+    .filter((b) => b.type === "text" && b.text)
+    .map((b) => b.text)
+    .join("\n")
+    .trim();
+}
 
 export async function runClaudeP(
   fullPrompt: string,
   signal?: AbortSignal,
 ): Promise<string> {
+  if (API_KEY) return runViaApi(fullPrompt, signal);
   return new Promise<string>((resolve, reject) => {
     const proc = spawn(CLAUDE_BIN, ["-p", "--model", MODEL], {
       stdio: ["pipe", "pipe", "pipe"],
